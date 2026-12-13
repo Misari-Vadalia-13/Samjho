@@ -21,6 +21,7 @@ from prompts.analysis import (
 )
 from prompts.comparison import COMPARISON_SYSTEM_PROMPT, build_comparison_prompt
 from prompts.document_chat import CHAT_SYSTEM_PROMPT, build_chat_prompt
+from prompts.simplification import SIMPLIFICATION_SYSTEM_PROMPT, build_simplification_prompt
 from prompts.translation import TRANSLATION_SYSTEM_PROMPT, build_translation_prompt
 from schemas.analysis import (
     AnalysisModelOutput,
@@ -369,4 +370,23 @@ class GeminiService:
             contents=prompt,
             schema_model=AnalysisModelOutput,
             temperature=0.1,
+        )
+
+    def simplify_analysis(
+        self,
+        source_analysis: dict[str, Any],
+        target_language: str,
+        correction_note: str | None = None,
+    ) -> AnalysisModelOutput:
+        """Rewrite an existing structured analysis into genuinely simpler everyday language."""
+        prompt = build_simplification_prompt(
+            source_analysis=source_analysis,
+            target_language=target_language,
+            correction_note=correction_note,
+        )
+        return self._generate_structured(
+            system_instruction=SIMPLIFICATION_SYSTEM_PROMPT,
+            contents=prompt,
+            schema_model=AnalysisModelOutput,
+            temperature=0.2,
         )

@@ -150,6 +150,50 @@ class AnalysisService:
                 )
         return result
 
+    def simplify_analysis(
+        self,
+        doc: StoredDocument,
+        base_analysis: dict,
+        target_language: str,
+    ) -> AnalysisResult:
+        """Simplify an existing structured analysis into everyday language in target_language."""
+        raw_simplified = self._gemini.simplify_analysis(
+            source_analysis=base_analysis,
+            target_language=target_language,
+        )
+        result = merge_translated_analysis(
+            source_analysis=base_analysis,
+            translated=raw_simplified,
+            target_language=target_language,
+            simple_mode=True,
+            pages=doc.pages,
+        )
+        untranslated = validate_translation_completeness(result, target_language)
+        if untranslated:
+            correction = (
+                f"The following fields were left untranslated and MUST be written in simple "
+                f"{target_language}: {', '.join(untranslated)}."
+            )
+            raw_retry = self._gemini.simplify_analysis(
+                source_analysis=base_analysis,
+                target_language=target_language,
+                correction_note=correction,
+            )
+            result = merge_translated_analysis(
+                source_analysis=base_analysis,
+                translated=raw_retry,
+                target_language=target_language,
+                simple_mode=True,
+                pages=doc.pages,
+            )
+            still_untranslated = validate_translation_completeness(result, target_language)
+            if still_untranslated:
+                raise GeminiServiceError(
+                    "Could not produce a complete simplified explanation in the selected language. Please try again.",
+                    status_code=502,
+                )
+        return result
+
     def ask_question(
         self,
         doc: StoredDocument,

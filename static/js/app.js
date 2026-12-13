@@ -73,6 +73,7 @@
       unverified_label: "Unverified reference",
       no_concerns_note: "No specific concerning clauses were flagged in this analysis. However, this is not a guarantee that the document is safe or complete. Always verify important terms against the original text or consult a qualified professional.",
       translating_msg: "Preparing your explanation...",
+      simplifying_msg: "Simplifying your explanation...",
       retry_btn: "Retry",
       req_badge: "Required by document",
       opt_badge: "Optional clarification",
@@ -148,6 +149,7 @@
       unverified_label: "असत्यापित संदर्भ",
       no_concerns_note: "इस विश्लेषण में कोई विशेष चिंताजनक शर्त नहीं मिली। हालाँकि, यह दस्तावेज़ के पूरी तरह सुरक्षित होने की गारंटी नहीं है।",
       translating_msg: "आपका विवरण तैयार किया जा रहा है...",
+      simplifying_msg: "आपके विवरण को और सरल बनाया जा रहा है...",
       retry_btn: "पुनः प्रयास करें",
       req_badge: "दस्तावेज़ द्वारा आवश्यक",
       opt_badge: "वैकल्पिक स्पष्टीकरण",
@@ -223,6 +225,7 @@
       unverified_label: "અચકાસાયેલ સંદર્ભ",
       no_concerns_note: "આ વિશ્લેષણમાં કોઈ ખાસ ચિંતાજનક શરત મળી નથી. જોકે, આ દસ્તાવેજ સંપૂર્ણપણે સુરક્ષિત હોવાની ખાતરી નથી.",
       translating_msg: "તમારી સમજણ માટેનું વર્ણન તૈયાર થઈ રહ્યું છે...",
+      simplifying_msg: "તમારી સમજૂતીને વધુ સરળ બનાવવામાં આવી રહી છે...",
       retry_btn: "ફરી પ્રયાસ કરો",
       req_badge: "દસ્તાવેજ મુજબ જરૂરી",
       opt_badge: "વૈકલ્પિક સ્પષ્ટતા",
@@ -277,6 +280,7 @@
     selectedFiles: [],
     currentDocument: null,
     currentAnalysis: null,
+    documentExpired: false,
     clientTranslationCache: {},
     translationRequestId: 0,
     inFlightTranslationKey: null,
@@ -695,6 +699,7 @@
       // Clear all previous document data & translation cache before rendering the new document
       state.currentDocument = data.document;
       state.currentAnalysis = data.analysis;
+      state.documentExpired = false;
       state.activeRenderedLanguage = state.language;
       state.activeRenderedSimpleMode = state.simpleMode;
       state.clientTranslationCache = {};
@@ -702,6 +707,10 @@
       state.currentPage = 1;
       state.highlightedLineIds = [];
       state.checklistCompleted = {};
+      el.resultsLangSelect.disabled = false;
+      el.simpleModeToggle.disabled = false;
+      el.chatInput.disabled = false;
+      el.chatSubmitBtn.disabled = false;
       // Hide original document panel by default for every newly analysed document
       state.sourceCollapsed = true;
       el.resultsGrid.classList.add("source-collapsed");
@@ -726,6 +735,31 @@
     }
   }
 
+  function handleDocumentExpired(message) {
+    state.documentExpired = true;
+    el.chatInput.disabled = true;
+    el.chatSubmitBtn.disabled = true;
+    el.simpleModeToggle.disabled = true;
+
+    el.resultsErrorBox.replaceChildren();
+    el.resultsErrorBox.appendChild(
+      document.createTextNode(
+        `${message || "Your document session has expired."} Your current results remain visible below. `
+      )
+    );
+    const reuploadBtn = document.createElement("button");
+    reuploadBtn.type = "button";
+    reuploadBtn.className = "btn btn-primary btn-sm";
+    reuploadBtn.style.marginLeft = "0.5rem";
+    reuploadBtn.textContent = "Upload document again";
+    reuploadBtn.addEventListener("click", () => {
+      if (speechController) speechController.stop();
+      showView("upload");
+    });
+    el.resultsErrorBox.appendChild(reuploadBtn);
+    el.resultsErrorBox.classList.remove("hidden");
+  }
+
   function showTranslationErrorWithRetry(message, targetLang, targetSimple) {
     el.resultsErrorBox.replaceChildren();
     el.resultsErrorBox.appendChild(document.createTextNode(`${message} `));
@@ -742,12 +776,11 @@
   }
 
   async function handleLanguageOrSimpleModeChange(newLang, newSimpleMode) {
-    if (speechController && newLang !== state.language) {
+    if (speechController && (newLang !== state.language || newSimpleMode !== state.simpleMode)) {
       speechController.stop();
     }
     state.language = newLang;
     state.simpleMode = newSimpleMode;
-    document.body.classList.toggle("simple-mode", state.simpleMode);
     applyInterfaceTranslations();
 
     if (!state.currentDocument) return;
@@ -773,9 +806,22 @@
       return;
     }
 
+    if (state.documentExpired) {
+      state.language = state.activeRenderedLanguage;
+      state.simpleMode = state.activeRenderedSimpleMode;
+      el.simpleModeToggle.checked = state.simpleMode;
+      applyInterfaceTranslations();
+      handleDocumentExpired("Your document session has expired on the server.");
+      return;
+    }
+
     const reqId = ++state.translationRequestId;
     state.inFlightTranslationKey = cacheKey;
-    showAlert(el.translationStatusBox, t("translating_msg"));
+    const statusMsg =
+      newSimpleMode && newLang === state.activeRenderedLanguage
+        ? t("simplifying_msg")
+        : t("translating_msg");
+    showAlert(el.translationStatusBox, statusMsg);
 
     try {
       const resp = await fetch("/api/translate", {
@@ -798,14 +844,17 @@
         // Retain previous complete explanation and revert selector to active rendered language
         state.language = state.activeRenderedLanguage;
         state.simpleMode = state.activeRenderedSimpleMode;
-        document.body.classList.toggle("simple-mode", state.simpleMode);
         el.simpleModeToggle.checked = state.simpleMode;
         applyInterfaceTranslations();
-        showTranslationErrorWithRetry(
-          data.error || "Could not complete translation.",
-          newLang,
-          newSimpleMode
-        );
+        if (resp.status === 404) {
+          handleDocumentExpired(data.error);
+        } else {
+          showTranslationErrorWithRetry(
+            data.error || "Could not complete translation.",
+            newLang,
+            newSimpleMode
+          );
+        }
         return;
       }
 
@@ -821,7 +870,6 @@
       }
       state.language = state.activeRenderedLanguage;
       state.simpleMode = state.activeRenderedSimpleMode;
-      document.body.classList.toggle("simple-mode", state.simpleMode);
       el.simpleModeToggle.checked = state.simpleMode;
       applyInterfaceTranslations();
       showTranslationErrorWithRetry(
@@ -1316,6 +1364,9 @@
       if (!resp.ok) {
         aDiv.textContent = data.error || "Could not answer the question.";
         aDiv.style.color = "var(--color-error)";
+        if (resp.status === 404) {
+          handleDocumentExpired(data.error);
+        }
         return;
       }
 
@@ -1358,7 +1409,7 @@
       aDiv.style.color = "var(--color-error)";
     } finally {
       state.isAsking = false;
-      el.chatSubmitBtn.disabled = false;
+      el.chatSubmitBtn.disabled = state.documentExpired;
     }
   }
 
@@ -1378,6 +1429,7 @@
     }
     state.currentDocument = null;
     state.currentAnalysis = null;
+    state.documentExpired = false;
     state.clientTranslationCache = {};
     state.selectedFiles = [];
     state.checklistCompleted = {};

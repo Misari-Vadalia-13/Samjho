@@ -10,15 +10,27 @@ load_dotenv()
 class Config:
     """Central configuration for the Samjho Flask application."""
 
-    # Flask
-    SECRET_KEY: str = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
+    # Environment detection (Vercel / Cloud Run)
+    IS_VERCEL: bool = bool(os.environ.get("VERCEL"))
+    IS_PRODUCTION: bool = IS_VERCEL or bool(os.environ.get("K_SERVICE"))
+
+    # Flask session secret: never generate an ephemeral random key in production
+    _ENV_SECRET_KEY: str = os.environ.get("FLASK_SECRET_KEY", "").strip()
+    SECRET_KEY_CONFIGURED: bool = bool(_ENV_SECRET_KEY) or not IS_PRODUCTION
+    SECRET_KEY: str = _ENV_SECRET_KEY or ("" if IS_PRODUCTION else secrets.token_hex(32))
     ENV: str = os.environ.get("FLASK_ENV", "production")
     DEBUG: bool = os.environ.get("FLASK_DEBUG", "false").lower() == "true"
 
     # Session security
     SESSION_COOKIE_HTTPONLY: bool = True
     SESSION_COOKIE_SAMESITE: str = "Lax"
-    SESSION_COOKIE_SECURE: bool = os.environ.get("SESSION_COOKIE_SECURE", "false").lower() == "true"
+    SESSION_COOKIE_SECURE: bool = (
+        os.environ.get("SESSION_COOKIE_SECURE", "true" if IS_VERCEL else "false").lower() == "true"
+    )
+
+    # Shared temporary document storage (Upstash Redis REST API for serverless)
+    UPSTASH_REDIS_REST_URL: str = os.environ.get("UPSTASH_REDIS_REST_URL", "").strip().rstrip("/")
+    UPSTASH_REDIS_REST_TOKEN: str = os.environ.get("UPSTASH_REDIS_REST_TOKEN", "").strip()
 
     # Gemini API
     GEMINI_API_KEY: str = os.environ.get("GEMINI_API_KEY", "").strip()

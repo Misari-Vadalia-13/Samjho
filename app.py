@@ -24,7 +24,7 @@ from services.document_parser import (
     parse_pasted_text,
     parse_uploaded_files,
 )
-from services.document_store import DocumentStore
+from services.document_store import DocumentStoreError, create_document_store
 from services.gemini_service import GeminiService, GeminiServiceError
 
 logging.basicConfig(
@@ -93,9 +93,11 @@ def create_app(
     if test_config:
         app.config.update(test_config)
 
-    store = DocumentStore(
+    store = create_document_store(
         ttl_minutes=app.config["DOCUMENT_TTL_MINUTES"],
         max_documents=app.config["MAX_STORED_DOCUMENTS"],
+        upstash_url=app.config.get("UPSTASH_REDIS_REST_URL", ""),
+        upstash_token=app.config.get("UPSTASH_REDIS_REST_TOKEN", ""),
     )
     rate_limiter = RateLimiter(
         max_requests=app.config["RATE_LIMIT_REQUESTS"],
@@ -183,6 +185,14 @@ def create_app(
         )
         return response
 
+    def _check_session_config() -> tuple[Response, int] | None:
+        if not app.config.get("SECRET_KEY_CONFIGURED", True) or not app.config.get("SECRET_KEY"):
+            return _json_error(
+                "Server configuration error: FLASK_SECRET_KEY is not set in the production environment.",
+                503,
+            )
+        return None
+
     def _check_rate_limit() -> tuple[Response, int] | None:
         sid = _get_or_create_session_id()
         client_key = f"{sid}:{request.remote_addr or 'local'}"
@@ -224,6 +234,10 @@ def create_app(
             {
                 "status": "ok",
                 "gemini_configured": gemini.is_configured,
+                "session_configured": bool(
+                    app.config.get("SECRET_KEY_CONFIGURED", True) and app.config.get("SECRET_KEY")
+                ),
+                "storage_backend": store.backend_name,
                 "model": gemini.model_name,
                 "active_documents": store.count(),
             }
@@ -245,6 +259,9 @@ def create_app(
 
     @app.post("/api/analyze")
     def analyze_document() -> tuple[Response, int] | Response:
+        cfg_err = _check_session_config()
+        if cfg_err:
+            return cfg_err
         limited = _check_rate_limit()
         if limited:
             return limited
@@ -326,7 +343,8 @@ def create_app(
                 raise
 
             result_dict = result.model_dump()
-            stored_doc.analyses[(language, simple_mode)] = result_dict
+            stored_doc.set_analysis(language, simple_mode, result_dict)
+            store.save_analysis(stored_doc.document_id, sid, language, simple_mode, result_dict)
             _schedule_background_translations(
                 stored_doc.document_id, sid, language, simple_mode
             )
@@ -340,11 +358,16 @@ def create_app(
 
         except DocumentValidationError as exc:
             return _json_error(str(exc), 400)
+        except DocumentStoreError as exc:
+            return _json_error(str(exc), 503)
         except GeminiServiceError as exc:
             return _json_error(exc.message, exc.status_code)
 
     @app.post("/api/translate")
     def translate_analysis() -> tuple[Response, int] | Response:
+        cfg_err = _check_session_config()
+        if cfg_err:
+            return cfg_err
         limited = _check_rate_limit()
         if limited:
             return limited
@@ -355,7 +378,11 @@ def create_app(
         language = _validate_language(body.get("language"))
         simple_mode = _parse_bool(body.get("simple_mode"))
 
-        doc = store.get_document(doc_id, sid)
+        try:
+            doc = store.get_document(doc_id, sid)
+        except DocumentStoreError as exc:
+            return _json_error(str(exc), 503)
+
         if doc is None:
             return _json_error(
                 "Document not found or your session has expired. Please upload the document again.",
@@ -363,27 +390,35 @@ def create_app(
             )
 
         with doc.lock:
-            cached = doc.analyses.get((language, simple_mode))
+            cached = doc.get_analysis(language, simple_mode)
             if cached is not None:
                 return jsonify({"analysis": cached, "cached": True})
 
-            # Reuse existing structured analysis instead of re-reading/re-analyzing the PDF
-            base_analysis = None
-            for (b_lang, b_simple), val in doc.analyses.items():
-                if b_simple == simple_mode:
-                    base_analysis = val
-                    break
+            # Prefer existing analysis in the target language (especially for Simple Mode)
+            base_analysis = doc.get_analysis(language, False) if simple_mode else None
+            if base_analysis is None:
+                for (b_lang, b_simple), val in doc.analyses.items():
+                    if b_simple == simple_mode:
+                        base_analysis = val
+                        break
             if base_analysis is None and doc.analyses:
                 base_analysis = next(iter(doc.analyses.values()))
 
             try:
                 if base_analysis is not None:
-                    result = analysis_service.translate_analysis(
-                        doc=doc,
-                        base_analysis=base_analysis,
-                        target_language=language,
-                        simple_mode=simple_mode,
-                    )
+                    if simple_mode:
+                        result = analysis_service.simplify_analysis(
+                            doc=doc,
+                            base_analysis=base_analysis,
+                            target_language=language,
+                        )
+                    else:
+                        result = analysis_service.translate_analysis(
+                            doc=doc,
+                            base_analysis=base_analysis,
+                            target_language=language,
+                            simple_mode=False,
+                        )
                 else:
                     result = analysis_service.run_analysis(
                         doc=doc,
@@ -391,13 +426,19 @@ def create_app(
                         simple_mode=simple_mode,
                     )
                 result_dict = result.model_dump()
-                doc.analyses[(language, simple_mode)] = result_dict
+                doc.set_analysis(language, simple_mode, result_dict)
+                store.save_analysis(doc.document_id, sid, language, simple_mode, result_dict)
                 return jsonify({"analysis": result_dict, "cached": False})
+            except DocumentStoreError as exc:
+                return _json_error(str(exc), 503)
             except GeminiServiceError as exc:
                 return _json_error(exc.message, exc.status_code)
 
     @app.post("/api/ask")
     def ask_document_question() -> tuple[Response, int] | Response:
+        cfg_err = _check_session_config()
+        if cfg_err:
+            return cfg_err
         limited = _check_rate_limit()
         if limited:
             return limited
@@ -413,7 +454,11 @@ def create_app(
         if len(question) > 1000:
             return _json_error("Question is too long (maximum 1,000 characters).", 400)
 
-        doc = store.get_document(doc_id, sid)
+        try:
+            doc = store.get_document(doc_id, sid)
+        except DocumentStoreError as exc:
+            return _json_error(str(exc), 503)
+
         if doc is None:
             return _json_error(
                 "Document not found or your session has expired. Please upload the document again.",
@@ -432,8 +477,14 @@ def create_app(
 
     @app.delete("/api/document/<document_id>")
     def delete_document(document_id: str) -> tuple[Response, int] | Response:
+        cfg_err = _check_session_config()
+        if cfg_err:
+            return cfg_err
         sid = _get_or_create_session_id()
-        deleted = store.delete_document(document_id, sid)
+        try:
+            deleted = store.delete_document(document_id, sid)
+        except DocumentStoreError as exc:
+            return _json_error(str(exc), 503)
         if not deleted:
             return _json_error("Document not found or already deleted.", 404)
         return jsonify({"deleted": True, "document_id": document_id})

@@ -157,6 +157,14 @@ class MockGeminiService:
             )
         return self.analyze_document("", target_language, simple_mode)
 
+    def simplify_analysis(
+        self,
+        source_analysis: dict,
+        target_language: str,
+        correction_note: str | None = None,
+    ):
+        return self.translate_analysis(source_analysis, target_language, simple_mode=True)
+
     def answer_question(self, document_text: str, question: str, language: str):
         q_lower = question.lower()
         if "pet" in q_lower:

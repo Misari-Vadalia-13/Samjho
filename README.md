@@ -229,6 +229,8 @@ Copy `.env.example` to `.env` and add your Gemini API key:
 GEMINI_API_KEY=your_google_gemini_api_key
 GEMINI_MODEL=gemini-3.5-flash-lite
 FLASK_SECRET_KEY=replace_with_a_random_secret
+UPSTASH_REDIS_REST_URL=
+UPSTASH_REDIS_REST_TOKEN=
 MAX_UPLOAD_MB=10
 DOCUMENT_TTL_MINUTES=30
 ENABLE_BACKGROUND_TRANSLATION=false
@@ -252,7 +254,7 @@ gunicorn --bind 0.0.0.0:8080 --workers 1 --threads 8 --timeout 120 app:app
 ```bash
 pytest -v
 ```
-- **Observed Test Results:** `28 passed in 3.43s` covering digital/scanned PDF parsing, JPG preprocessing, file signature & size/page/encryption validation, independent source verification, session isolation, document deletion, XSS/prompt injection safety, consolidated translation & completeness validation, daily quota vs. temporary rate-limit retry handling, `.ics` calendar export, and version comparison.
+- **Observed Test Results:** `30 passed in 3.75s` covering digital/scanned PDF parsing, JPG preprocessing, file signature & size/page/encryption validation, independent source verification, session isolation, cross-instance Upstash Redis persistence & TTL expiration, missing production `FLASK_SECRET_KEY` guard, document deletion, XSS/prompt injection safety, consolidated translation & completeness validation, daily quota vs. temporary rate-limit retry handling, `.ics` calendar export, and version comparison.
 
 ### Backend API Endpoints
 
@@ -267,6 +269,16 @@ pytest -v
 | `DELETE /api/document/<id>` | Deletes the document, extracted text, and cached translations from memory |
 | `POST /api/compare` | Compares earlier and revised versions of a document |
 | `POST /api/calendar` | Exports an explicit deadline as an RFC 5545 `.ics` calendar event |
+
+### Deployment (Vercel Serverless + Upstash Redis)
+
+For serverless deployments (such as Vercel), set these **Environment Variables** in your Vercel Project Settings:
+- `GEMINI_API_KEY` — Your Google Gemini API key
+- `GEMINI_MODEL` — `gemini-3.5-flash-lite`
+- `FLASK_SECRET_KEY` — A fixed cryptographically random string (required so all serverless instances verify the same session cookie)
+- `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN` — From the Vercel Marketplace **Upstash Redis** integration (free tier supported) so extracted text and cached translations are shared across serverless instances with automatic 30-minute TTL expiry
+- `DOCUMENT_TTL_MINUTES` — `30`
+- `ENABLE_BACKGROUND_TRANSLATION` — `false`
 
 ### Deployment (Google Cloud Run)
 
@@ -284,8 +296,8 @@ Configure `GEMINI_API_KEY` and `FLASK_SECRET_KEY` via Cloud Run environment vari
 
 ### Privacy, Security & Known Limitations
 
-- **No permanent storage:** Documents, extracted text, and translations live only in a bounded, TTL-expiring, session-isolated in-memory `DocumentStore` (`30` minutes default).
-- **External AI notice:** Document contents are sent to Google Gemini for analysis. Deleting a document in Samjho removes it from Samjho's server memory immediately, but cannot guarantee deletion of data already processed by an external provider.
+- **No permanent storage:** Documents, extracted text, and translations live only in a bounded, TTL-expiring, session-isolated temporary store (`InMemoryDocumentStore` locally, or `UpstashRedisDocumentStore` via HTTPS REST API in serverless production) with a `30`-minute default TTL.
+- **External AI & temporary storage notice:** Document contents are sent to Google Gemini for analysis, and when Upstash Redis is configured, extracted text and cached analyses are stored temporarily in Upstash Redis until expiry or deletion. Deleting a document in Samjho removes it and all cached translations immediately.
 - **In-memory constraint:** Server restarts clear active sessions, and multi-worker deployments require replacing `DocumentStore` with a shared store such as Redis.
 - **Browser speech availability:** Web Speech API voices (`hi-IN`, `gu-IN`) depend on the user's OS and browser; Samjho detects missing voices and displays a clear notice instead of reading Hindi/Gujarati with an English voice.
 

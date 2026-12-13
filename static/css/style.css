@@ -91,18 +91,6 @@ body {
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
-body.simple-mode .results-right {
-  font-size: 1.12rem;
-  line-height: 1.85;
-}
-
-body.simple-mode .card,
-body.simple-mode .fact-card,
-body.simple-mode .concern-card,
-body.simple-mode .checklist-item {
-  padding: 1.45rem;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
