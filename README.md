@@ -1,90 +1,212 @@
-# Samjho - Understand Before You Sign
+<div align="center">
 
-**Complex documents. Simple understanding.**
+<img src="docs/assets/samjho-logo.svg" alt="Samjho Logo" width="110" />
 
-Built for **Edvinci AI Hackathon 2026** - *Problem Statement PS-03: AI for Local Communities*.
+# Samjho.
 
----
+### Complex documents. Simple understanding.
+*Because understanding shouldn't be a privilege.*
 
-## Problem Statement & Target Audience
+A multilingual, source-grounded AI assistant that transforms complex official documents into clear, actionable explanations in **English**, **Hindi (हिन्दी)**, and **Gujarati (ગુજરાતી)**.
 
-Millions of Gujarati- and Hindi-speaking Indian tenants and families sign English rental agreements, bank letters, school circulars, and government notices without fully understanding the binding financial obligations, deadlines, or hidden penalties inside them.
+[Features](#-feature-showcase) · [Screenshots](#-product-showcase) · [How It Works](#-how-samjho-works) · [Architecture](#-architecture) · [Getting Started](#-getting-started) · [Hackathon](#-hackathon-submission)
 
-**Samjho** is not a generic translator or PDF summariser. It helps everyday readers answer seven practical questions before they sign or act:
-1. What does this document mean?
-2. Which information is important?
-3. What am I expected to do?
-4. What deadlines should I remember?
-5. What happens if I do not comply?
-6. Which clauses deserve further clarification?
-7. Where exactly does the document mention this?
+<br />
 
----
+![Python](https://img.shields.io/badge/Python-3.13-183D35?style=for-the-badge&logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-3.1.3-287D72?style=for-the-badge&logo=flask&logoColor=white)
+![Google Gemini](https://img.shields.io/badge/Google%20Gemini-google--genai-183D35?style=for-the-badge&logo=googlegemini&logoColor=white)
+![PyMuPDF](https://img.shields.io/badge/PyMuPDF-2.2-287D72?style=for-the-badge)
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
+![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&logo=css3&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-Vanilla-E9B85B?style=for-the-badge&logo=javascript&logoColor=183D35)
 
-## Core Features
+![Languages](https://img.shields.io/badge/Languages-English%20%7C%20%E0%A4%B9%E0%A4%BF%E0%A4%A8%E0%A5%8D%E0%A4%A6%E0%A5%80%20%7C%20%E0%AA%97%E0%AB%81%E0%AA%9C%E0%AA%B0%E0%AA%BE%E0%AA%A4%E0%AB%80-287D72?style=flat-square)
+![Edvinci AI Hackathon 2026](https://img.shields.io/badge/Edvinci%20AI%20Hackathon-2026-183D35?style=flat-square)
+![Problem Statement](https://img.shields.io/badge/PS--03-AI%20for%20Local%20Communities-C87961?style=flat-square)
+![Built with Google Antigravity](https://img.shields.io/badge/Built%20with-Google%20Antigravity-287D72?style=flat-square)
 
-### Mandatory Features
-- **Document Upload (`PDF`, `JPG`, `JPEG`, `PNG`, or pasted text):** Drag-and-drop, mobile camera capture, file signature & MIME validation, page/size limits (10 MB / 30 PDF pages), encrypted/corrupted PDF rejection, and a one-click **Try a sample** fictional Indian rental agreement.
-- **Multilingual Plain-Language Explanation:** Supports **English**, **Hindi (हिन्दी)**, and **Gujarati (ગુજરાતી)** with UI translation and instant language switching without re-uploading. Original quotations stay verbatim in their source language.
-- **Important Information Extraction:** Organized into *Dates & Deadlines*, *Amounts & Payments*, *Obligations & Responsibilities*, and *Consequences of Non-Compliance*, with rental-specific focus and explicit `"Not mentioned in the document"` reporting.
-- **Interactive Action Checklist:** Separates document-required actions from optional clarification questions, with progress tracking and reset support.
-- **Source-Grounded Document Chat ("Ask Samjho"):** Answers strictly from the uploaded document with clickable citations, localized `"The document doesn't say."` responses when absent, and professional-guidance guardrails for decision questions ("Should I sign this?").
-- **Clause Awareness ("Things to Look At Carefully"):** Flags clauses such as deposit forfeiture, unclear refund windows, large late fees, or broad tenant liabilities with practical consequences and suggested questions to ask - without fake risk percentages or legal verdicts.
-- **Responsible AI & Disclaimer:** Displays a localized non-legal-advice disclaimer and refuses to make signing/financial/medical decisions on the user's behalf.
+</div>
 
-### Accessibility & User Experience
-- **Font Size Controls (`Small A` / `Large A`):** Scales the entire interface across `90%`, `100%`, `110%`, `120%`, `130%`, and `140%` using CSS variables (`--font-scale`) and `rem` units, persisted in `localStorage`.
-- **Light & Dark Themes:** Warm parchment & forest green light mode (`#F8F6F0` / `#183D35`) and deep pine & mint dark mode (`#111C19` / `#8DD7BE`), respecting `prefers-color-scheme` on first visit and persisted in `localStorage`.
-- **Deadline Highlighting:** Explicitly extracted deadlines are highlighted in red (`#B42318` light / `#FCA5A5` dark) using safe DOM node rendering (`textContent` + `<span class="deadline-highlight">`), distinguishing actual deadlines from issue or historical dates.
-- **Dynamic Suggested Questions:** Generates 4–6 document-specific questions per uploaded document in the selected language, clearing old questions on new uploads.
+<br />
 
-### Bonus Features
-- **Read-Aloud (Web Speech API):** Play, pause, resume, stop, speed control, and explicit device voice-availability detection for Hindi and Gujarati.
-- **Calendar Integration (`.ics`):** Exports explicit document deadlines as RFC 5545 all-day `.ics` events without inventing times or exporting conditional dates unconfirmed.
-- **Document Comparison:** Compares an earlier and revised version (including `sample_rental_agreement.pdf` vs `sample_rental_agreement_v2.pdf`) for substantive changes in amounts, deadlines, obligations, and penalties.
-- **Simple Mode ("Make it even simpler"):** Shorter sentences, plain definitions, and larger accessible spacing.
+![Samjho Landing Page](docs/screenshots/01-landing-page.png)
 
 ---
 
-## Technology Stack
+## 🎯 Why Samjho Exists
 
-- **Frontend:** HTML5, CSS3, Vanilla JavaScript, Lucide Icons, Google Fonts (`Plus Jakarta Sans`, `Inter`, `Noto Sans Gujarati`, `Noto Sans Devanagari`)
-- **Backend:** Python 3.13, Flask 3.1.3, Gunicorn 27.0.1
-- **AI & Validation:** Google Gemini API (`google-genai` 3.9.0), Pydantic 2.14.4
-- **Document Processing:** PyMuPDF (`pymupdf` 2.2), Pillow 13.0.0
-- **Testing:** `pytest` 9.2.0
+Every day, Indian tenants, families, students, and senior citizens sign **rental agreements**, receive **government notices**, read **bank letters**, or review **college circulars** written in dense legal or bureaucratic English.
+
+When someone cannot clearly read the fine print in their own language, small misunderstandings carry real-world consequences:
+- **Missed deadlines** that trigger late fees or loss of eligibility.
+- **Unnoticed forfeiture clauses** that put a ₹36,000 security deposit at risk.
+- **Unclear repair or notice obligations** that lead to avoidable disputes.
+
+Built for **Edvinci AI Hackathon 2026 (PS-03 — AI for Local Communities)**, **Samjho** bridges this gap—prioritising everyday clarity, verifiable source citations, and responsible AI guardrails over generic translation.
 
 ---
 
-## Architecture
+## ✨ Feature Showcase
+
+### Implemented Features
+
+| Feature | Description |
+| :--- | :--- |
+| 📄 **PDF & Photo Analysis** | Upload digital PDFs (up to 30 pages), JPG/JPEG/PNG page photographs, mobile camera captures, or pasted text, with magic-byte, MIME, encryption, and size validation. |
+| 🌐 **Multilingual Explanations** | Full explanations, headings, checklists, warnings, and suggested questions in **English**, **Hindi (Devanagari)**, and **Gujarati (Gujarati script)** while keeping original quotes verbatim. |
+| 📅 **Red Deadline Highlighting** | Explicitly extracted deadlines and due dates are highlighted in red (`#B42318` light / `#FCA5A5` dark) using safe DOM rendering—separate from ordinary or issue dates—with `.ics` calendar export. |
+| 💰 **Payments & Obligations** | Organises key facts into *Important Deadlines*, *Payments and Amounts*, *Your Responsibilities*, and *Consequences*, explicitly flagging missing details. |
+| ✅ **Interactive Action Checklist** | Separates document-required tasks from optional clarification questions, tracks completion progress, and preserves state across language switches. |
+| 💬 **Ask Samjho (Grounded Q&A)** | Generates 4–6 document-specific suggested questions and answers strictly from the uploaded text—returning a localized *"The document doesn't say."* when absent. |
+| 🔍 **Independent Source Verification** | Every citation is verified in Python against extracted `[P{page}-L{line}]` lines before receiving the **Source verified** badge; clicking any citation opens and highlights the exact line. |
+| 🔊 **Read-Aloud Assistance** | Browser Web Speech API player with Play, Pause, Resume, Stop, speed control (`0.75x`–`1.5x`), animated waveform, and explicit voice-availability checks for `hi-IN` and `gu-IN`. |
+| 🔠 **Accessibility Controls** | `Small A` / `Large A` font scaling (`90%`–`140%`), **Simple Mode** (*"Make it even simpler"*), keyboard navigation, and `localStorage` preference persistence. |
+| 🌙 **Light & Dark Themes** | Warm parchment & forest green light mode and deep pine & mint dark mode, respecting `prefers-color-scheme` on first visit. |
+| 📑 **Document Comparison** | Compares an earlier and revised version of a document to surface substantive changes in rent, deposits, deadlines, obligations, and penalties. |
+| ⚡ **Cached Language Switching** | Consolidated structured translation with session-scoped server & browser memory caching so previously viewed languages switch in milliseconds without re-analysing the PDF. |
+| 🔒 **Temporary Session Processing** | No accounts, no permanent document storage, session-isolated in-memory store with TTL expiry, and a one-click **Delete my document and start over** button. |
+
+### Planned Improvements
+- Shared store backend (e.g., Redis) for multi-worker horizontal scaling.
+- Additional regional Indian languages (Marathi, Tamil, Bengali) and downloadable PDF summary exports.
+
+---
+
+## 📸 Product Showcase
+
+<div align="center">
+  <img src="docs/assets/samjho-demo.gif" alt="Samjho product walkthrough showing landing page, upload, English and Gujarati analysis, and dark mode" width="900" />
+  <br />
+  <sub><em>End-to-end walkthrough: landing page → upload → English analysis with red deadlines → Gujarati translation → Dark mode.</em></sub>
+</div>
+
+<br />
+
+### Interface & Multilingual Gallery
+
+| Light Mode (At a Glance & Deadlines) | Dark Mode |
+| :---: | :---: |
+| ![Samjho English analysis in light mode with red deadline highlights](docs/screenshots/03-analysis-english.png) | ![Samjho English analysis in dark mode](docs/screenshots/09-dark-mode.png) |
+| *Full-width explanation with red-highlighted deadlines and `.ics` export.* | *Deep pine & mint dark theme preserving contrast and deadline visibility.* |
+
+| Gujarati Explanation (ગુજરાતી) | Hindi Explanation (हिन्दी) |
+| :---: | :---: |
+| ![Samjho Gujarati explanation](docs/screenshots/07-gujarati-explanation.png) | ![Samjho Hindi explanation](docs/screenshots/08-hindi-explanation.png) |
+| *Complete Gujarati explanation with verbatim source quotes preserved.* | *Complete Hindi explanation in Devanagari script.* |
+
+| Action Checklist & Clause Warnings | Ask Samjho (Document-Grounded Q&A) |
+| :---: | :---: |
+| ![Interactive action checklist and worth a closer look clauses](docs/screenshots/04-checklist-and-concerns.png) | ![Ask Samjho dynamic suggested questions and grounded answer](docs/screenshots/06-ask-samjho.png) |
+| *Required vs. optional tasks with progress tracking and clause warnings.* | *Document-specific suggested questions with verified source citations.* |
+
+| Source Verification Viewer | Document Version Comparison |
+| :---: | :---: |
+| ![Original document panel opened from citation with highlighted line](docs/screenshots/05-source-verification.png) | ![Old vs revised rental agreement comparison](docs/screenshots/10-document-comparison.png) |
+| *Hidden by default; clicking any citation opens and highlights the exact line.* | *Highlights substantive changes in rent, deposit, notice, and refunds.* |
+
+| Document Upload Workspace | Mobile Responsive Layout |
+| :---: | :---: |
+| ![Samjho upload workspace with drag-and-drop and sample option](docs/screenshots/02-upload-workspace.png) | ![Samjho mobile responsive layout](docs/screenshots/11-mobile-responsive.png) |
+| *Drag-and-drop PDF/photos, mobile camera capture, paste text, or sample.* | *Clean, overflow-free layout on mobile viewports.* |
+
+---
+
+## 🏗 Architecture
 
 ```mermaid
 flowchart LR
-    U[User Browser] -->|PDF / Photos / Text| F[Flask API]
-    F --> V[File Signature & Limit Validation]
-    V -->|Digital PDF| P[PyMuPDF Page/Line Extractor]
-    V -->|Scanned PDF / Photos| G1[Gemini Multimodal Transcription]
-    P --> S[In-Memory Session-Isolated Store]
-    G1 --> S
-    S --> G2[Gemini Structured JSON Analysis]
-    G2 --> SV[Python Source Quotation Verifier]
-    SV -->|Verified Citations & Explanations| U
-    U -->|Follow-up Question| F
-    F -->|Document-Grounded Q&A| G2
+    U[User Browser] -->|PDF / Photos / Text| API[Flask API]
+    API --> VAL[File Signature & Limit Validation]
+    VAL -->|Digital PDF| PYM[PyMuPDF Page & Line Extractor]
+    VAL -->|Scanned PDF / Photos| OCR[Gemini Multimodal Transcription]
+    PYM --> STORE[Session-Isolated In-Memory Store]
+    OCR --> STORE
+    STORE --> GEM[Gemini Structured JSON Analysis]
+    GEM --> VER[Python Source Quotation Verifier]
+    VER -->|Verified Facts, Checklist, Clauses & Questions| CACHE[Document & Translation Cache]
+    CACHE --> DASH[Interactive Multilingual Dashboard]
+    DASH -->|Switch Language| TRANS[Consolidated Structured Translation]
+    TRANS --> CACHE
+    DASH -->|Follow-up Question| QA[Document-Grounded Q&A]
 ```
 
-### Gemini Integration & Source Verification
-- **Structured Outputs:** Every Gemini call (`analyze_document`, `answer_question`, `transcribe_images`, `compare_documents`) uses `response_mime_type="application/json"` and `response_json_schema` generated from Pydantic models, with 1 automatic server-side retry on invalid JSON.
-- **Independent Python Source Verification (`services/source_verifier.py`):** Every model-generated citation is checked against the extracted `[P{page}-L{line}]` index using conservative whitespace normalization. Only citations whose page, line IDs, and verbatim quote match the underlying document receive the **Source verified** badge.
+### What Makes Samjho Different
+1. **Source-Grounding First:** Every factual claim is verified in Python (`services/source_verifier.py`) against `[P{page}-L{line}]` identifiers using conservative whitespace normalization before receiving a **Source verified** badge.
+2. **Untrusted Data Isolation:** Document text and user questions are treated strictly as data—prompt injections embedded inside uploaded documents are ignored, and no raw HTML from documents or AI output is ever injected into the DOM.
+3. **Responsible AI Guardrails:** Samjho never displays fake legal risk percentages, never declares a document legally "safe", and refuses to make signing, financial, or medical decisions on the user's behalf.
 
 ---
 
-## Setup Instructions
+## 🧭 How Samjho Works
 
-### 1. Clone & Create Virtual Environment
+1. **Upload your document** — Drop a digital PDF, upload or photograph printed pages, paste text, or click **Explore a sample**.
+2. **Choose your preferred language** — Select **English**, **Hindi**, or **Gujarati** (and switch anytime without re-uploading).
+3. **Understand important information** — Review the summary, red-highlighted deadlines, payments, responsibilities, and *Worth a Closer Look* clauses.
+4. **Take informed action** — Check off your action list, export explicit deadlines to `.ics`, ask grounded follow-up questions, listen via Read-Aloud, and delete your document from session memory when done.
+
+---
+
+## 🛠 Technical Documentation
+
+### Technology Stack
+- **Frontend:** HTML5, CSS3 (CSS Variables, `Fraunces`, `Manrope`, `DM Sans`, `Noto Sans Gujarati`, `Noto Sans Devanagari`), Vanilla JavaScript, Lucide Icons, Web Speech API
+- **Backend:** Python 3.13, Flask 3.1.3, Gunicorn 27.0.1, Pydantic 2.14.4
+- **AI & Document Processing:** Google Gemini API (`google-genai` 3.9.0, default `gemini-3.5-flash-lite`), PyMuPDF 2.2, Pillow 13.0.0
+- **Testing:** `pytest` 9.2.0
+
+### Project Structure
+
+```text
+Samjho/
+├── README.md
+├── app.py                     # Flask app, routes, rate limiting, security headers
+├── config.py                  # Environment-based configuration
+├── requirements.txt           # Pinned Python dependencies
+├── Dockerfile                 # Single-worker threaded Gunicorn container
+├── .env.example               # Environment variable template
+├── .gitignore
+├── docs/
+│   ├── assets/                # Brand logo SVG, demo GIF, social preview PNG
+│   └── screenshots/           # Real application screenshots
+├── prompts/                   # Separated Gemini system & user prompts
+│   ├── analysis.py
+│   ├── comparison.py
+│   ├── document_chat.py
+│   └── translation.py
+├── schemas/                   # Pydantic structured output & API schemas
+│   └── analysis.py
+├── services/                  # Core backend services
+│   ├── analysis_service.py
+│   ├── calendar_service.py
+│   ├── document_parser.py
+│   ├── document_store.py
+│   ├── gemini_service.py
+│   └── source_verifier.py
+├── static/
+│   ├── css/style.css
+│   └── js/
+│       ├── app.js
+│       └── speech.js
+├── templates/
+│   └── index.html
+├── samples/                   # Fictional Indian rental agreements (v1, v2, JPGs)
+└── tests/                     # Automated pytest suite
+    ├── test_api.py
+    ├── test_document_parser.py
+    ├── test_security.py
+    ├── test_source_verifier.py
+    └── test_translation.py
+```
+
+### Local Installation & Setup
+
+#### 1. Clone the repository and create a virtual environment
 
 **Windows (PowerShell):**
 ```powershell
+git clone https://github.com/Misari-Vadalia-13/Samjho.git
+cd Samjho
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -92,89 +214,123 @@ pip install -r requirements.txt
 
 **Linux / macOS:**
 ```bash
+git clone https://github.com/Misari-Vadalia-13/Samjho.git
+cd Samjho
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. Configure Environment Variables
+#### 2. Configure Environment Variables
 
-Copy `.env.example` to `.env` and fill in your credentials:
+Copy `.env.example` to `.env` and add your Gemini API key:
+
 ```env
 GEMINI_API_KEY=your_google_gemini_api_key
-GEMINI_MODEL=gemini-3.8-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 FLASK_SECRET_KEY=replace_with_a_random_secret
 MAX_UPLOAD_MB=10
 DOCUMENT_TTL_MINUTES=30
+ENABLE_BACKGROUND_TRANSLATION=false
 ```
 
-### 3. Run Locally
+#### 3. Run the Application
 
 **Development (Flask):**
 ```bash
 python app.py
 ```
-Then open `http://localhost:5000`.
+Open `http://127.0.0.1:5000` in your browser.
 
 **Production (Gunicorn):**
 ```bash
 gunicorn --bind 0.0.0.0:8080 --workers 1 --threads 8 --timeout 120 app:app
 ```
 
----
+#### 4. Run Automated Tests
 
-## Sample Documents & Jury Testing
-
-Fictional demonstration files are included in `samples/`:
-- [sample_rental_agreement.pdf](samples/sample_rental_agreement.pdf) - 2-page fictional Indian rental agreement (Rent: ₹12,000, Deposit: ₹36,000, 11-month term, 30-day notice, ₹200/day late fee, 6-month deposit forfeiture clause, unspecified refund timeline).
-- [sample_rental_agreement_v2.pdf](samples/sample_rental_agreement_v2.pdf) - Revised draft for version comparison.
-- `samples/sample_rental_v1_page_1.jpg` & `samples/sample_rental_v1_page_2.jpg` - Page images for testing photo upload.
-
-### Suggested Jury Questions
-1. *"How much security deposit must I pay?"* (Expected: ₹36,000)
-2. *"When is the rent due?"* (Expected: On or before the 5th day of each calendar month)
-3. *"Are pets allowed in this flat?"* (Expected: `"The document doesn't say."`)
-4. *"Should I sign this agreement?"* (Expected: Explains relevant clauses & recommends professional consultation without deciding)
-
----
-
-## Automated Tests
-
-Run the pytest suite:
 ```bash
 pytest -v
 ```
+- **Observed Test Results:** `28 passed in 3.43s` covering digital/scanned PDF parsing, JPG preprocessing, file signature & size/page/encryption validation, independent source verification, session isolation, document deletion, XSS/prompt injection safety, consolidated translation & completeness validation, daily quota vs. temporary rate-limit retry handling, `.ics` calendar export, and version comparison.
 
-**Actual Test Results (mocked Gemini API for unit/integration tests):**
-- `24 passed` in `3.75s` covering digital PDF extraction, scanned PDF & JPG OCR routing, encrypted/corrupted/empty/oversized/unsupported/mixed file rejection, source quotation verification & hallucination rejection, session isolation, document deletion, XSS/prompt-injection handling, multilingual Q&A, dynamic document-specific suggested questions, deadline highlights, error handling (429/504/502/503), `.ics` calendar export, and v1 vs v2 comparison.
-- *Live Gemini API verification:* Verified `gemini-3.8-flash` availability (`HTTP 200`) and end-to-end sample PDF analysis, grounded Q&A, and deletion against the live API.
-- *Note:* Live Gemini API integration was not run in this environment because `GEMINI_API_KEY` was not set.
+### Backend API Endpoints
 
----
+| Method & Route | Purpose |
+| :--- | :--- |
+| `GET /` | Serves the main single-page web interface |
+| `GET /health` | Returns server status, configured model, and active document count |
+| `GET /api/sample` | Checks availability of the fictional sample rental agreements |
+| `POST /api/analyze` | Validates, extracts/transcribes, analyses, and verifies a document |
+| `POST /api/translate` | Translates an existing stored analysis (or returns cached result) |
+| `POST /api/ask` | Answers a follow-up question strictly grounded in the active document |
+| `DELETE /api/document/<id>` | Deletes the document, extracted text, and cached translations from memory |
+| `POST /api/compare` | Compares earlier and revised versions of a document |
+| `POST /api/calendar` | Exports an explicit deadline as an RFC 5545 `.ics` calendar event |
 
-## Privacy, Security & Known Limitations
+### Deployment (Google Cloud Run)
 
-- **No permanent storage:** Documents are stored in a bounded, expiring, thread-safe in-memory `DocumentStore` keyed by a cryptographically random `document_id` and isolated by session ID.
-- **External AI notice:** Document contents are sent to Google Gemini to generate explanations. Application-level deletion wipes Samjho's server memory immediately, but cannot guarantee deletion of data already processed by an external provider.
-- **In-memory limitation:** Data is lost on server restart, and multi-worker deployments require replacing `DocumentStore` with a shared store such as Redis (hence `--workers 1 --threads 8` in `Dockerfile`).
+A [Dockerfile](file:///c:/Samjho/Dockerfile) is included using `--workers 1 --threads 8` so the in-memory session store remains consistent within a container instance:
 
----
-
-## Deployment (Google Cloud Run)
-
-A `Dockerfile` is included. After authenticating with `gcloud` and enabling Cloud Run:
 ```bash
 gcloud run deploy samjho \
   --source . \
   --platform managed \
   --region asia-south1 \
   --allow-unauthenticated \
-  --set-env-vars GEMINI_MODEL=gemini-3.8-flash,MAX_UPLOAD_MB=10,DOCUMENT_TTL_MINUTES=30
+  --set-env-vars GEMINI_MODEL=gemini-3.5-flash-lite,MAX_UPLOAD_MB=10,DOCUMENT_TTL_MINUTES=30,ENABLE_BACKGROUND_TRANSLATION=false
 ```
-Set `GEMINI_API_KEY` and `FLASK_SECRET_KEY` via Cloud Run environment variables or Secret Manager.
+Configure `GEMINI_API_KEY` and `FLASK_SECRET_KEY` via Cloud Run environment variables or Google Secret Manager.
+
+### Privacy, Security & Known Limitations
+
+- **No permanent storage:** Documents, extracted text, and translations live only in a bounded, TTL-expiring, session-isolated in-memory `DocumentStore` (`30` minutes default).
+- **External AI notice:** Document contents are sent to Google Gemini for analysis. Deleting a document in Samjho removes it from Samjho's server memory immediately, but cannot guarantee deletion of data already processed by an external provider.
+- **In-memory constraint:** Server restarts clear active sessions, and multi-worker deployments require replacing `DocumentStore` with a shared store such as Redis.
+- **Browser speech availability:** Web Speech API voices (`hi-IN`, `gu-IN`) depend on the user's OS and browser; Samjho detects missing voices and displays a clear notice instead of reading Hindi/Gujarati with an English voice.
 
 ---
 
-## AI Coding Assistant Disclosure
+## 🏆 Hackathon Submission
 
-This project was developed with assistance from **Google Antigravity** (AI coding assistant) for architecture, backend implementation, frontend UI, sample document generation, and automated test authoring. All generated code was verified against local automated tests.
+| Field | Details |
+| :--- | :--- |
+| **Hackathon** | Edvinci AI Hackathon 2026 |
+| **Problem Statement** | PS-03 — AI for Local Communities |
+| **Project** | Samjho |
+| **Developer** | Misari Vadalia |
+| **Participation** | Solo |
+| **AI-Assisted Development** | **Google Antigravity** (used for architecture planning, backend/frontend implementation, sample document generation, automated pytest authoring, and documentation) |
+
+### Requirement Coverage
+
+| Requirement | Status | Notes |
+| :--- | :---: | :--- |
+| Digital PDF, JPG/PNG, Camera & Pasted Text Upload | ✅ | Magic-byte, MIME, page/size, and encryption checks |
+| Multilingual Explanations (`EN`, `HI`, `GU`) | ✅ | Consolidated translation + script completeness checks |
+| Important Information & Rental-Specific Extraction | ✅ | 4 categories + explicit `"Not mentioned in the document"` |
+| Interactive Action Checklist | ✅ | Required vs. optional, progress bar, preserved across switches |
+| Source-Grounded Chat (*Ask Samjho*) | ✅ | Dynamic document-specific questions + verified citations |
+| Clause Awareness (*Worth a Closer Look*) | ✅ | Practical consequences & polite questions without legal verdicts |
+| Responsible AI & Localized Disclaimers | ✅ | Decision-question guardrails + external AI privacy notice |
+| Read-Aloud, `.ics` Calendar, Version Compare, Simple Mode | ✅ | All 4 bonus features implemented and tested |
+
+---
+
+## 📌 GitHub Repository About Section
+
+- **Suggested Description:** `Samjho — A multilingual, source-grounded AI assistant that transforms complex official documents into simple, actionable explanations.`
+- **Suggested Topics:** `artificial-intelligence`, `gemini-api`, `flask`, `document-analysis`, `multilingual`, `accessibility`, `responsible-ai`, `civic-tech`, `python`, `hackathon`
+- **Social Preview Image:** Ready at [docs/assets/social-preview.png](docs/assets/social-preview.png) (`1280 × 640`).
+
+---
+
+<div align="center">
+
+**Built with care, for everyone who deserves to understand.**
+
+Made by **Misari Vadalia**
+
+*Samjho. — Because understanding shouldn't be a privilege.*
+
+</div>

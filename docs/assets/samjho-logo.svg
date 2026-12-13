@@ -1,0 +1,8 @@
+<svg width="110" height="110" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Samjho Logo">
+  <rect x="4" y="3" width="20" height="26" rx="5" fill="#183D35"/>
+  <path d="M9 10.5H19M9 15.5H16.5M9 20.5H13.5" stroke="#F8F6F0" stroke-width="2" stroke-linecap="round"/>
+  <path d="M16 17C16 14.7909 17.7909 13 20 13H29C31.2091 13 33 14.7909 33 17V24C33 26.2091 31.2091 28 29 28H24L19 32V28H20C17.7909 28 16 26.2091 16 24V17Z" fill="#E9B85B" stroke="#FFFFFF" stroke-width="1.5"/>
+  <circle cx="21.5" cy="20.5" r="1.25" fill="#183D35"/>
+  <circle cx="24.5" cy="20.5" r="1.25" fill="#183D35"/>
+  <circle cx="27.5" cy="20.5" r="1.25" fill="#183D35"/>
+</svg>
